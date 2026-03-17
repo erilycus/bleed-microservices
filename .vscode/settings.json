@@ -1,0 +1,56 @@
+{
+"todo-tree.general.tags": [
+    "TODO",
+    "FIXME",
+    "STEP",
+    "NOTE"
+],
+"todo-tree.regex.regex": "(//|#|<!--|;|/\\*|^|^\\s*)\\s*($TAGS)",
+"todo-tree.regex.regexCaseSensitive": false,
+"todo-tree.highlights.customHighlight": {
+    "FIXME": {
+        "icon": "alert",
+        "type": "whole-line",
+        "foreground": "#fdf2f8",
+        "background": "#db2777",
+        "opacity": 80,
+        "iconColour": "#db2777",
+        "gutterIcon": true
+    },
+    "NOTE": {
+        "icon": "bookmark",
+        "type": "whole-line",
+        "foreground": "#84cc16",
+        "background": "#404040",
+        "opacity": 80,
+        "iconColour": "#84cc16",
+        "gutterIcon": true
+    },
+    "STEP": {
+        "icon": "check",
+        "type": "line",
+        "fontStyle": "italic",
+        "foreground": "#fafafa",
+        "background": "#27272a",
+        "opacity": 40,
+        "iconColour": "#fdf2f8",
+        "hideFromTree": true,
+        "gutterIcon": true
+    },
+    "TODO": {
+        "icon": "check",
+        "type": "line",
+        "foreground": "#09090b",
+        "background": "#fbbf24",
+        "opacity": 80,
+        "iconColour": "#d97706",
+        "gutterIcon": true
+    }
+},
+"editor.formatOnSave": false,
+"editor.codeActionsOnSave": {
+    "source.addMissingImports.ts": "explicit",
+    "source.organizeImports": "always",
+    "source.fixAll.ts": "always",
+},
+}

@@ -1,0 +1,39 @@
+# Config file for [Air](https://github.com/air-verse/air) in TOML format
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/main ./services/lobby_service/cmd/main.go"
+  bin = "tmp/main"
+  full_bin = "tmp/main"
+  delay = 1000
+  include_ext = ["go", "yaml"]
+  exclude_dir = ["tmp", "vendor", "node_modules"]
+  exclude_file = []
+  follow_symlink = true
+
+[log]
+# Show log time
+time = false
+
+[color]
+# Customize each part's color. If no color found, use the raw app log.
+main = "magenta"
+watcher = "cyan"
+build = "yellow"
+runner = "green"
+
+[misc]
+# Delete tmp directory on exit
+clean_on_exit = true
+
+[screen]
+clear_on_rebuild = true
+keep_scroll = true
+
+# [proxy]
+# # Enable live-reloading on the browser.
+# enabled = true
+# proxy_port = 8090
+# app_port = 8080

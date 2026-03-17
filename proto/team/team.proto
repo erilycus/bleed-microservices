@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package lobby;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto";
+
+service TeamService {
+    rpc CreateTeam(CreateTeamRequest) returns (TeamCreatedEvent);
+    rpc JoinTeam(JoinTeamRequest) returns (TeamJoinedEvent);
+    rpc LeaveTeam(LeaveTeamRequest) returns (TeamResponse);
+    rpc GetTeamState(GetTeamStateRequest) returns (Team);
+}
+
+message CreateTeamRequest {
+    optional string lobby_id = 1;
+    string team_name = 3; // If requested, the team name can be set here as Red, Blue, Purple.
+    optional string account_id = 4;
+}
+
+message TeamCreatedEvent {
+    string team_id = 1;
+    optional string lobby_id = 2;
+    optional string team_leader = 3; // Account ID of the team leader
+    google.protobuf.Timestamp created_at = 4;
+}
+
+message JoinTeamRequest {
+    string team_id = 1;
+    string account_id = 2;
+}
+
+message TeamJoinedEvent {
+    string lobby_id = 1;
+    string team_id = 2;
+    string account_id = 3;
+    google.protobuf.Timestamp joined_at = 4;
+}
+
+message LeaveTeamRequest {
+    string lobby_id = 1;
+    string team_id = 2;
+    string account_id = 3;
+}
+
+message TeamResponse {
+    bool success = 1;
+    optional string error_message = 2;
+}
+
+message Team {
+    string team_id = 1;
+    string team_name = 2; // Team name
+    string team_leader = 3; // Account ID of the team leader
+    optional string lobby_id = 4; // Lobby ID
+    repeated string team_members = 5; // List of player IDs
+    google.protobuf.Timestamp created_at = 6;
+    optional google.protobuf.Timestamp updated_at = 7;
+}
+
+message GetTeamStateRequest {
+    optional string lobby_id = 1;
+    string team_id = 2;
+}

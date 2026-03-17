@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package lobby;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto/lobby;lobby";
+
+service LobbyService {
+  rpc CreateLobby(CreateLobbyRequest) returns (LobbyResponse);
+  rpc JoinLobby(JoinLobbyRequest) returns (LobbyJoinedEvent);
+  rpc LeaveLobby(LeaveLobbyRequest) returns (LobbyResponse);
+  rpc DescribeLobby(DescribeLobbyRequest) returns (Lobby);
+}
+
+message CreateLobbyRequest {
+  optional string lobby_id = 1;
+  uint32 lobby_capacity = 2; // 2 or 4 or 8
+  uint32 lobby_duration = 3; // Time to live for the lobby
+}
+
+message LobbyCreatedEvent {
+  Lobby lobby = 1;
+  google.protobuf.Timestamp timestamp = 2;
+}
+
+message JoinLobbyRequest {
+  string lobby_id = 1;
+  optional string team_id = 2; // Team ID if applicable
+}
+
+message LobbyJoinedEvent {
+  string lobby_id = 1;
+  string player_id = 2;
+  optional string team_id = 3; // Team ID if applicable
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message LeaveLobbyRequest {
+  string lobby_id = 1;
+}
+
+message LobbyResponse {
+  bool success = 1;
+  optional string error_message = 2;
+}
+
+message DescribeLobbyRequest {
+  string lobby_id = 1;
+}
+
+message Lobby {
+  string lobby_id = 1;
+  uint32 lobby_capacity = 2; // 2 or 4 or 8
+  string lobby_host = 3; // Account ID of the host of the lobby
+  uint32 lobbyDuration = 4; // TTL for the lobby
+  repeated string lobby_players = 5; // List of player IDs
+  repeated string lobby_teams = 6; // List of team IDs
+  google.protobuf.Timestamp created_at = 7;
+  optional google.protobuf.Timestamp updated_at = 8;
+}

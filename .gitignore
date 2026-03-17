@@ -1,0 +1,7 @@
+# Output
+bin/
+coverage/
+
+tmp
+**/tmp
+todo.md

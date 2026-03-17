@@ -1,0 +1,30 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lobby-service
+  labels:
+    app: lobby-service
+    env: development
+  namespace: development-bleed
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lobby-service
+  template:
+    metadata:
+      labels:
+        app: lobby-service
+    spec:
+      containers:
+        - name: lobby-service
+          image: bleed/lobby-service:0.1_alpha
+          ports:
+            - containerPort: 50052
+          expose:
+            - containerPort: 50053
+            - containerPort: 50054
+          env:
+            - name: OTLP_ENDPOINT
+              value: tempo.monitoring:4318

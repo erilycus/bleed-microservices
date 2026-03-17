@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+package accounts;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto/accounts;accounts";
+
+/**
+ * Status represents the various states an account can be in.
+ */
+enum Status {
+  ACTIVE = 0;
+  PENDING = 1;
+  SUSPENDED = 2;
+  DELETED = 3;
+}
+
+/**
+ * Role represents the different roles an account can have.
+ */
+enum Role {
+  GUEST = 0;
+  SUPPORT = 1;
+  USER = 2;
+}
+
+/**
+ * AccountsFilter represents the different fields that can be used to filter accounts.
+ */
+enum AccountsFilter {
+  ID = 0;
+  NAME = 1;
+  EMAIL = 2;
+  ROLE = 3;
+  STATUS = 4;
+  CREATED_AT = 5;
+  UPDATED_AT = 6;
+  DELETED_AT = 7;
+}
+
+/**
+ * Pagination represents pagination information for querying multiple items.
+ */
+message PaginationInput {
+  int32 limit = 1;
+  int32 offset = 2;
+}
+
+/**
+  * MessageMetadata represents the metadata of a message.
+  */
+message MessageMetadata {
+  string partition_key = 1;
+  google.protobuf.Timestamp created_at = 2;
+}
+
+/**
+ * Account represents an account with its details.
+ */
+message Account {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  Status status = 4;
+  repeated Role roles = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp deleted_at = 8;
+}
+
+/**
+ * CreateAccountCmd represents the command to create a new account.
+ */
+message CreateAccountCmd {
+  string name = 1;
+  string email = 2;
+}
+
+/**
+ * AccountCreated represents the event published after an account has been created.
+ */
+message AccountCreated {
+  MessageMetadata metadata = 1;
+
+  string account_id = 2;
+}
+
+/**
+ * ConfirmAccountCmd represents the command to confirm an account.
+ */
+message ConfirmAccountCmd {
+  string account_id = 1;
+  string confirmation_code = 2;
+}
+
+/**
+ * AccountConfirmed represents the event published after an account has been created.
+ */
+message AccountConfirmed {
+  MessageMetadata metadata = 1;
+
+  string id_token = 2;
+  string access_token = 3;
+  string refresh_token = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+/**
+ * UpdateAccountCmd represents the command to update an account.
+ */
+message UpdateAccountCmd {
+  string account_id = 1;
+  AccountsFilter key_field = 2;
+  string value_object = 3;
+}
+
+/**
+ * AccountUpdatedEvent represents the event published after an account has been updated.
+ */
+message AccountUpdated {
+  MessageMetadata metadata = 1;
+
+  string id_token = 2;
+  string access_token = 3;
+  AccountsFilter key_field = 4;
+  string previous_value = 5;
+  string updated_value = 6;
+  google.protobuf.Timestamp expires_at = 7;
+}
+
+/**
+ * DeleteAccountCmd represents the command to delete an account.
+ */
+message DeleteAccountCmd {
+  string account_id = 1;
+  bool hard_delete = 2;
+}
+
+/**
+ * AccountDeletedEvent represents the event published after an account has been deleted.
+ */
+message AccountDeleted {
+  MessageMetadata metadata = 1;
+
+  string account_id = 2;
+  bool success = 3;
+}
+
+service AccountsService {
+  rpc CreateAccount(CreateAccountCmd) returns (AccountCreated) {}
+  rpc ConfirmAccount(ConfirmAccountCmd) returns (AccountConfirmed) {}
+  rpc UpdateAccount(UpdateAccountCmd) returns (AccountUpdated) {}
+  rpc DeleteAccount(DeleteAccountCmd) returns (AccountDeleted) {}
+}

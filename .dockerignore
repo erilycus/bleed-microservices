@@ -1,0 +1,2 @@
+# Ignore local persistence volume data
+infra/**/**/persistence

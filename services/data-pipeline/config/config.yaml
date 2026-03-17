@@ -1,0 +1,38 @@
+service:
+  name: cqrs-pipeline
+  version: 1.0.0
+  environment: development
+observability:
+  enabled: true
+  otel:
+    readinessPath: /ready
+    livenessPath: /live
+    metricsPath: /metrics
+    checkIntervalSeconds: 180
+    metricsPort: 50003
+    probingPort: 50004
+    serviceName: cqrs-pipeline
+    otlpEndpoint: "localhost:4317"
+    logSpans: false
+  logging:
+    level: debug
+    encoder: console
+    devMode: true
+pubsub:
+  topics:
+    commandsRaw:
+      topicName: commands.raw
+      partitions: 10
+      replicationFactor: 1
+    commandsFiltered:
+      topicName: commands.filtered
+      partitions: 10
+      replicationFactor: 1
+    commandsBlocked:
+      topicName: commands.blocked
+      partitions: 10
+      replicationFactor: 1
+  kafka:
+    brokers: [ "localhost:19092", "localhost:19093", "localhost:19094" ]
+    groupID: cqrs-pipeline_consumer
+    autoTopicCreation: false

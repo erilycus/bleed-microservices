@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package chat;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto/chat;chat";
+
+service ChatService {
+    rpc SendGlobalMessage(ChatMessage) returns (ChatResponse);
+    rpc SendTeamMessage(ChatMessage) returns (ChatResponse);
+    rpc SendPrivateMessage(ChatMessage) returns (ChatResponse);
+    rpc StreamGlobalChats(ChatStreamRequest) returns (stream ChatMessage);
+    rpc StreamTeamChats(ChatStreamRequest) returns (stream ChatMessage);
+}
+
+message ChatMessage {
+    string lobby_id = 1;
+    string team_id = 2;
+    string account_id = 3;
+    string message = 4;
+    google.protobuf.Timestamp timestamp = 5;
+}
+
+message ChatStreamRequest {
+    string lobby_id = 1;
+    string team_id = 2;
+}
+
+message ChatResponse {
+    bool success = 1;
+    optional string error_message = 2;
+}

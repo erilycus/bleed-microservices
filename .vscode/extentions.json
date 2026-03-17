@@ -1,0 +1,8 @@
+{
+    "recomended": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "gruntfuggly.todo-tree",
+        "tamasfe.even-better-toml"
+    ]
+}

@@ -1,0 +1,72 @@
+service:
+  name: lobby_service
+  version: 1.0.0
+  environment: development
+  debug: true
+grpc:
+  port: 50002
+observability:
+  enabled: true
+  otel:
+    readinessPath: /ready
+    livenessPath: /live
+    metricsPath: /metrics
+    checkIntervalSeconds: 180
+    metricsPort: 50003
+    probingPort: 50004
+    serviceName: lobby_service
+    otlpEndpoint: "localhost:4317"
+    logSpans: false
+  logging:
+    level: debug
+    encoder: json
+    devMode: true
+storage:
+  database:
+    driver: postgres
+    host: postgres
+    port: 5432
+    user: postgres
+    password: Password
+    dbname: lobby_service_db
+    sslmode: false
+  cache:
+    addr: ["localhost:7000", "localhost:7001"]
+    password: "Password"
+    db: 0
+    poolSize: 300
+pubsub:
+  topics:
+    lobbyCreate:
+      topicName: lobby.create
+      partitions: 10
+      replicationFactor: 1
+    lobbyCreated:
+      topicName: lobby.join
+      partitions: 10
+      replicationFactor: 1
+    lobbyUpdate:
+      topicName: lobby.update
+      partitions: 10
+      replicationFactor: 1
+    lobbyUpdated:
+      topicName: lobby.updated
+      partitions: 10
+      replicationFactor: 1
+    lobbyDelete:
+      topicName: lobby.delete
+      partitions: 10
+      replicationFactor: 1
+    lobbyDeleted:
+      topicName: lobby.deleted
+      partitions: 10
+      replicationFactor: 1
+    lobbyDLQ:
+      topicName: lobby.dlq
+      partitions: 10
+      replicationFactor: 1
+  kafka:
+    brokers: [ "localhost:19092", "localhost:29092", "localhost:39092" ]
+    groupID: lobby_service
+    initTopics: false
+    

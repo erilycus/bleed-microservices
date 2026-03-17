@@ -1,0 +1,52 @@
+mode: daemonset
+
+image:
+  repository: otel/opentelemetry-collector-k8s
+
+command:
+  name: otelcol-k8s
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  processors:
+    batch:
+      timeout: 10s
+      send_batch_size: 50
+  exporters:
+    jaeger:
+      endpoint: "http://jaeger:14268/api/traces"
+      tls:
+        insecure: true
+    prometheus:
+      endpoint: "0.0.0.0:8888"
+    loki:
+      endpoint: "http://loki:3100"
+  extensions:
+    pprof:
+      endpoint: "0.0.0.0:1888"
+    zpages:
+      endpoint: "0.0.0.0:55679"
+  service:
+    telemetry:
+      logs:
+        level: "debug"
+    extensions: [pprof, zpages]
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [tempo]
+      metrics:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [prometheus]
+      logging:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [loki]

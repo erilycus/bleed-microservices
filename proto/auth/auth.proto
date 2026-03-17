@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package auth;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto/auth;auth";
+
+message LoginRequest {
+  string email = 1;
+  bool remember_device = 2;
+  optional string device_id = 3;
+  optional string device_name = 4;
+  optional google.protobuf.Timestamp timestamp = 5;
+}
+
+message ConfirmLoginRequest {
+  string email = 1;
+  string mfa_code = 2;
+}
+
+message TokenResponse {
+  string id_token = 1;
+  string access_token = 2;
+  string refresh_token = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+service AuthService {
+  rpc Login(LoginRequest) returns (TokenResponse);
+  rpc ConfirmLogin(ConfirmLoginRequest) returns (TokenResponse);
+}

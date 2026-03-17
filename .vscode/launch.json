@@ -1,0 +1,30 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Accounts Service",
+            "type": "go",
+            "request": "launch",
+            "mode": "exec",
+            "program": "${workspaceFolder}/bin/accounts_service",
+            "env": {
+                "ENV": "development",
+            },
+            "args": []
+        },
+        {
+            "name": "Lobby Service",
+            "type": "go",
+            "request": "launch",
+            "mode": "debug",
+            "program": "${workspaceFolder}/services/lobby_service/cmd/main.go",
+            "env": {
+                "ENV": "development",
+            },
+            "args": [
+                "-config",
+                "${workspaceFolder}/services/lobby_service/configs/config.yaml",
+            ],
+        }
+    ]
+}

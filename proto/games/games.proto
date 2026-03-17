@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package arena;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto";
+
+enum GameStatus {
+  PENDING = 0;
+  DEPLOYED = 1;
+  STARTED = 2;
+  COMPLETED = 3;
+  RESTARTING = 4;
+  TERMINATED = 5;
+}
+
+message Game {
+  string game_id = 1;
+  string name = 2;
+  GameStatus status = 3;
+  optional string room_id = 4;
+  optional string host_id = 5;
+  repeated string account_ids = 6;
+  optional google.protobuf.Timestamp created_at = 7;
+  optional google.protobuf.Timestamp updated_at = 8;
+  optional google.protobuf.Timestamp completed_at = 9;
+}
+
+message Message {
+  string content = 1;
+  optional string account_id = 2;
+  optional string room_id = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message GameDeployed {
+  string game_id = 1;
+  optional string room_id = 2;
+  string host_id = 3;
+  int32 deadline = 4;
+  string game_address = 5;
+  repeated string status = 6;
+  google.protobuf.Timestamp timestamp = 7;
+}
+
+message StatusUpdate {
+  string game_id = 1;
+  GameStatus status = 2;
+  optional Message message = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message Flag {
+  string game_id = 1;
+  string flag = 2;
+  string account_id = 3;
+  optional Message message = 4;
+  google.protobuf.Timestamp timestamp = 5;
+}
+
+message Stop {
+  string game_id = 1;
+  string account_id = 2;
+  optional Message reason = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message GameResult {
+  string game_id = 1;
+  string account_id = 2;
+  repeated Flag flags = 3;
+  string status = 4;
+  optional Message message = 5;
+  google.protobuf.Timestamp timestamp = 6;
+}
+
+message Rating {
+  string account_id = 1;
+  string game_id = 2;
+  int32 difficulty = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+message Empty {}
+
+service GameService {
+  rpc DeployGame(Game) returns (GameDeployed);
+  rpc GameStatusStream(Empty) returns (stream StatusUpdate);
+  rpc SubmitFlags(Flag) returns (Empty);
+  rpc RestartRequest(Stop) returns (Empty);
+  rpc StopGame(Stop) returns (GameResult);
+  rpc Feedback(Rating) returns (Empty);
+}

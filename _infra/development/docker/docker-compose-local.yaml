@@ -1,0 +1,355 @@
+version: "3.8"
+
+networks:
+  bleed-net:
+    external: true
+
+services:
+  otel-collector:
+    container_name: otel-collector
+    image: otel/opentelemetry-collector-contrib:latest
+    restart: on-failure
+    volumes:
+      - ./otlp-config.yaml:/etc/otelcol-contrib/config.yaml  # FIXED PATH
+    networks:
+      - bleed-net
+    hostname: otel-collector
+    ports:
+      - 4317:4317  # OTLP gRPC Receiver
+      - 4318:4318  # OTLP HTTP Receiver
+      - 8888:8888  # Prometheus metrics exposed by the Collector
+      - 8889:8889  # Prometheus exporter metrics
+      - 55679:55679  # ZPages Extension
+      - 13133:13133  # Health Check Extension
+      - 1888:1888  # Pprof Extension
+    command: --config /etc/otelcol-contrib/config.yaml
+
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:latest
+    restart: on-failure
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - bleed-net
+    hostname: prometheus
+    ports:
+      - 9090:9090
+    depends_on:
+      - otel-collector
+
+  jaeger:
+    container_name: jaeger
+    image: jaegertracing/all-in-one:latest
+    networks:
+      - bleed-net
+    hostname: jaeger
+    ports:
+      - "5775:5775/udp"
+      - "6831:6831/udp"
+      - "6832:6832/udp"
+      - 5778:5778
+      - 16686:16686
+      - 14268:14268  # OTLP HTTP ingestion
+      - 14250:14250  # OTLP gRPC ingestion
+      - 9411:9411  # Zipkin
+    depends_on:
+      - otel-collector
+
+  # grafana:
+  #   container_name: grafana  # FIXED NAME (was "gafana")
+  #   image: grafana/grafana:latest
+  #   restart: on-failure
+  #   environment:
+  #     - GF_FEATURE_TOGGLES_ENABLE=grafanaManagedRecordingRules
+  #   entrypoint:
+  #      - sh
+  #      - -euc
+  #      - |
+  #        mkdir -p /etc/grafana/provisioning/datasources
+  #        cat <<EOF > /etc/grafana/provisioning/datasources/ds.yaml
+  #        apiVersion: 1
+  #        datasources:
+  #        - name: Loki
+  #          type: loki
+  #          access: proxy
+  #          orgId: 1
+  #          url: 'http://loki:3100'
+  #          basicAuth: false
+  #          isDefault: true
+  #          version: 1
+  #          editable: true
+  #        - name: Prometheus
+  #          type: prometheus
+  #          access: proxy
+  #          orgId: 1
+  #          url: 'http://prometheus:9090'
+  #          basicAuth: false
+  #          version: 1
+  #          editable: true
+  #        - name: Jaeger
+  #          type: jaeger
+  #          access: proxy
+  #          orgId: 1
+  #          url: 'http://jaeger:16686'
+  #          basicAuth: false
+  #          version: 1
+  #          editable: true
+  #        EOF
+  #        /run.sh
+  #   networks:
+  #     - bleed-net
+  #   hostname: grafana
+  #   ports:
+  #     - 3000:3000
+  # zookeeper:
+  #   container_name: zookeeper
+  #   image: confluentinc/cp-zookeeper:7.2.2
+  #   restart: on-failure
+  #   environment:
+  #     ZOOKEEPER_SERVER_ID: 1
+  #     ZOOKEEPER_CLIENT_PORT: 2181
+  #     ZOOKEEPER_TICK_TIME: 2000
+  #     ZOOKEEPER_JMX_PORT: 9991
+  #     ZOOKEEPER_JMX_HOSTNAME: zookeeper
+  #   networks:
+  #     - bleed-net
+  #   hostname: zookeeper
+  #   ports:
+  #     - "2181:2181"
+
+  # kafka1:
+  #   container_name: kafka1
+  #   image: confluentinc/cp-kafka:7.2.2
+  #   restart: on-failure
+  #   depends_on:
+  #     - zookeeper
+  #   environment:
+  #     KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+  #     KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+  #     KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka1:9092,PLAINTEXT_HOST://localhost:19092
+  #     KAFKA_BROKER_ID: 1
+  #     KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  #     KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+  #     KAFKA_LOG4J_ROOT_LOGLEVEL: INFO
+  #     KAFKA_JMX_HOSTNAME: kafka1
+  #     KAFKA_JMX_PORT: 9991
+  #   networks:
+  #     - bleed-net
+  #   ports:
+  #     - "19092:19092"
+
+  # kafka2:
+  #   container_name: kafka2
+  #   image: confluentinc/cp-kafka:7.2.2
+  #   restart: on-failure
+  #   depends_on:
+  #     - zookeeper
+  #   environment:
+  #     KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+  #     KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+  #     KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka2:9093,PLAINTEXT_HOST://localhost:29092
+  #     KAFKA_BROKER_ID: 2
+  #     KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  #     KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+  #     KAFKA_LOG4J_ROOT_LOGLEVEL: INFO
+  #     KAFKA_JMX_HOSTNAME: kafka2
+  #     KAFKA_JMX_PORT: 9991
+  #   networks:
+  #     - bleed-net
+  #   hostname: kafka2
+  #   ports:
+  #     - "29092:29092"
+
+  # kafka3:
+  #   container_name: kafka3
+  #   image: confluentinc/cp-kafka:7.2.2
+  #   restart: on-failure
+  #   depends_on:
+  #     - zookeeper
+  #   environment:
+  #     KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+  #     KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+  #     KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka3:9094,PLAINTEXT_HOST://localhost:39092
+  #     KAFKA_BROKER_ID: 3
+  #     KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  #     KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+  #     KAFKA_LOG4J_ROOT_LOGLEVEL: INFO
+  #     KAFKA_JMX_HOSTNAME: kafka3
+  #     KAFKA_JMX_PORT: 9991
+  #   networks:
+  #     - bleed-net
+  #   hostname: kafka3
+  #   ports:
+  #     - "39092:39092"
+
+  # schemaregistry:
+  #   container_name: schema-registry
+  #   image: confluentinc/cp-schema-registry:7.2.2
+  #   restart: on-failure
+  #   depends_on:
+  #     - zookeeper
+  #     - kafka1
+  #     - kafka2
+  #     - kafka3
+  #   environment:
+  #     SCHEMA_REGISTRY_KAFKASTORE_CONNECTION_URL: "zookeeper:2181"
+  #     SCHEMA_REGISTRY_HOST_NAME: schemaregistry
+  #     SCHEMA_REGISTRY_LISTENERS: "http://schemaregistry:8085"
+  #     SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: "kafka1:9092,kafka2:9093,kafka3:9094"
+  #     SCHEMA_REGISTRY_LISTENER_SECURITY_PROTOCOL_MAP: "http:PLAINTEXT"
+  #     SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 3
+  #     SCHEMA_REGISTRY_KAFKASTORE_TOPIC: "_schemas"
+  #     SCHEMA_REGISTRY_JMX_HOSTNAME: schemaregistry
+  #     SCHEMA_REGISTRY_JMX_PORT: 9991
+  #   networks:
+  #     - bleed-net
+  #   hostname: schemaregistry
+  #   ports:
+  #     - "18085:8085"
+
+  # kafka-ui:
+  #   container_name: kafka-ui
+  #   image: provectuslabs/kafka-ui:latest
+  #   restart: on-failure
+  #   networks:
+  #     - bleed-net
+  #   ports:
+  #     - 9000:9090
+  #   depends_on:
+  #     - kafka1
+  #     - kafka2
+  #     - kafka3
+  #     - schemaregistry
+  #   environment:
+  #     DYNAMIC_CONFIG_ENABLED: 'true'
+  #     SERVER_PORT: 9090
+  #     KAFKA_CLUSTERS_0_NAME: local_kafka_cluster
+  #     KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092,kafka2:9093,kafka3:9094
+  #     KAFKA_CLUSTERS_0_METRICS_PORT: 9991
+  #     KAFKA_CLUSTERS_0_SCHEMA_REGISTRY_URL: http://schemaregistry:8085
+  # valkey-master:
+  #   container_name: valkey-master
+  #   image: valkey/valkey:latest
+  #   restart: on-failure
+  #   command: ["valkey-server", "/data/valkey.conf"]
+  #   volumes:
+  #     - ./persistence/valkey/master:/data
+  #     - ./valkey.conf:/data/valkey.conf
+  #   environment:
+  #     - VALKEY_REPLICATION_MODE=primary
+  #   networks:
+  #     - bleed-net
+  #   hostname: valkey-master
+  #   ports:
+  #     - "7000:7000"
+
+  # valkey-slave:
+  #   container_name: valkey-slave
+  #   image: valkey/valkey:latest
+  #   restart: on-failure
+  #   command: ["valkey-server", "/data/valkey.conf"]
+  #   depends_on:
+  #     - valkey-master
+  #   volumes:
+  #     - ./persistence/valkey/slave:/data
+  #     - ./valkey.conf:/data/valkey.conf
+  #   environment:
+  #     - VALKEY_REPLICATION_MODE=replica
+  #     - VALKEY_PRIMARY_HOST=valkey-master
+  #     - VALKEY_PRIMARY_PORT_NUMBER=7000
+  #   networks:
+  #     - bleed-net
+  #   hostname: valkey-slave
+  #   ports:
+  #     - "7001:7000"
+
+  # redis-insight:
+  #   container_name: redis-insight
+  #   image: redis/redisinsight:latest
+  #   depends_on:
+  #     - valkey-master
+  #     - valkey-slave
+  #   volumes:
+  #     - ./persistence/valkey/redis-insight:/db
+  #   networks:
+  #     - bleed-net
+  #   hostname: redis-insight
+  #   ports:
+  #     - "5540:5540"
+
+  # jobmanager:
+  #   container_name: flink-jobmanager
+  #   image: flink:latest
+  #   hostname: jobmanager
+  #   networks:
+  #     - bleed-net
+  #   ports:
+  #     - "8081:8081"
+  #   expose:
+  #     - "6123"
+  #   command: jobmanager
+  #   environment:
+  #     - JOB_MANAGER_RPC_ADDRESS=jobmanager
+
+  # taskmanager:
+  #   container_name: flink-taskmanager
+  #   image: flink:latest
+  #   depends_on:
+  #     - jobmanager
+  #   command: taskmanager
+  #   environment:
+  #     - JOB_MANAGER_RPC_ADDRESS=jobmanager
+  #   networks:
+  #     - bleed-net
+  #   hostname: taskmanagers
+  #   expose:
+  #     - "6121"
+  #     - "6122"
+  #   links:
+  #     - "jobmanager:jobmanager"
+
+  # Apache Cassandra
+  # cassandra1: 
+  #   container_name: cassandra1 
+  #   image: cassandra:latest 
+  #   networks: 
+  #     - bleed-net 
+  #   hostname: cassandra1 
+  #   ports: 
+  #     - "9042:9042" 
+  #   environment: &environment  
+  #       CASSANDRA_SEEDS: "cassandra1,cassandra2"   
+  #       CASSANDRA_CLUSTER_NAME: cassandra-cluster-local 
+  #       CASSANDRA_DC: DC1 
+  #       CASSANDRA_RACK: RACK1 
+  #       CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch 
+  #       CASSANDRA_NUM_TOKENS: 128 
+ 
+  # cassandra2: 
+  #   image: cassandra:latest 
+  #   container_name: cassandra2 
+  #   hostname: cassandra2 
+  #   networks: 
+  #     - bleed-net 
+  #   ports: 
+  #     - "9043:9042" 
+  #   environment: *environment   
+  #   depends_on: 
+  #     cassandra1:  
+  #       condition: service_started 
+  postgres:
+    container_name: postgres
+    image: postgres:latest
+    networks:
+      - bleed-net
+    hostname: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Password
+      POSTGRES_DB: lobby_service_db

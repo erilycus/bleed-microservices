@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package matchmaking;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "bitbucket.org/assguard-securities/bleed-microservices/shared/proto";
+
+service MatchmakingService {
+    rpc StartMatch(StartMatchRequest) returns (MatchMakingResponse);
+    rpc AssignPlayersToMatch(AssignPlayersToMatchRequest) returns (MatchMakingResponse);
+    rpc AbortMatch(AbortMatchRequest) returns (MatchMakingResponse);
+    rpc StreamMatchEvents(MatchEventRequest) returns (stream Match);
+}
+
+message StartMatchRequest {
+    string lobby_id = 1;
+    repeated string player_ids = 2; // List of player IDs
+}
+message AssignPlayersToMatchRequest {
+    string match_id = 1;
+    repeated string player_ids = 2; // List of player IDs
+}
+message AbortMatchRequest {
+    string match_id = 1;
+}
+message MatchMakingResponse {
+    bool success = 1;
+    optional string error_message = 2;
+}
+message MatchEventRequest {
+    string match_id = 1;
+}
+
+message Match {
+    string match_id = 1;
+    string event_type = 2; // e.g., "MATCH_STARTED", "PLAYER_ASSIGNED", "MATCH_ABORTED", "MATCH_ENDED"
+    optional string player_id = 3; // Player involved in the event
+    google.protobuf.Timestamp timestamp = 4;
+}

@@ -1,0 +1,25 @@
+version: "3.8"
+
+networks:
+  bleed-net:
+    external: true
+
+services:
+  lobby_service:
+    container_name: lobby_service
+    image: ${ORG:-bleed}/lobby_service:${DOCKER_TAG:-alpha}
+    build:
+      context: ../../..
+      dockerfile: infra/development/docker/services/lobby_service.dockerfile
+    working_dir: /app
+    networks:
+      - bleed-net
+    hostname: lobby_service
+    ports:
+      - "50052:50052" # gRPC
+    expose:
+      - "50053" # Metrics
+      - "50054" # Probe
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml # Config
+ 
